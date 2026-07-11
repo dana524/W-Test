@@ -1,0 +1,9 @@
+{
+  "name": "Potty Pal",
+  "short_name": "PottyPal",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f9ff",
+  "theme_color": "#6aa9ff",
+  "icons": []
+}

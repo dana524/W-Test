@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#6aa9ff" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Potty Pal</title>
+  <style>
+    :root{
+      --blue:#6aa9ff;--blue2:#dcecff;--cream:#fff8ef;--ink:#183153;
+      --green:#46b96b;--card:#ffffff;--shadow:0 10px 30px rgba(30,70,120,.12);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);
+      background:linear-gradient(135deg,#f4f9ff,#fff8ef);min-height:100vh}
+    button,input,select{font:inherit}
+    .app{min-height:100vh;padding:20px}
+    .screen{display:none;min-height:calc(100vh - 40px)}
+    .screen.active{display:flex}
+    .center{align-items:center;justify-content:center}
+    .home{gap:22px;flex-wrap:wrap}
+    .panel{background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:28px}
+    .hero{flex:1 1 500px;min-height:640px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .controls{flex:0 1 380px;display:flex;flex-direction:column;gap:18px;justify-content:center}
+    h1{font-size:42px;margin:0 0 16px}
+    h2{font-size:34px;margin:0 0 16px}
+    .emoji{font-size:120px;line-height:1}
+    .tagline{font-size:22px;max-width:550px}
+    .stats{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:24px}
+    .stat{background:var(--blue2);border-radius:18px;padding:14px 18px;min-width:145px}
+    .stat b{display:block;font-size:24px}
+    .big{min-height:74px;border:0;border-radius:22px;background:var(--blue);color:white;font-size:24px;font-weight:800;padding:14px 20px;cursor:pointer}
+    .big.secondary{background:#fff;color:var(--ink);border:3px solid var(--blue)}
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .back{border:0;background:white;border-radius:16px;padding:12px 16px;font-weight:700;box-shadow:var(--shadow)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;width:100%}
+    .theme-card{background:white;border:3px solid transparent;border-radius:24px;padding:20px;text-align:center;box-shadow:var(--shadow)}
+    .theme-card.selected{border-color:var(--blue)}
+    .theme-card .emoji{font-size:70px}
+    .routine{flex-direction:column;width:100%}
+    .progress{height:16px;background:#dfe9f5;border-radius:99px;overflow:hidden}
+    .progress>div{height:100%;background:var(--green);width:16.6%;transition:.3s}
+    .routine-card{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;margin:18px 0}
+    .routine-card .emoji{font-size:135px}
+    .prompt{font-size:26px;max-width:700px}
+    .timer{font-size:58px;font-weight:900;margin:14px 0}
+    .row{display:flex;gap:14px;flex-wrap:wrap}
+    .row>*{flex:1}
+    .celebrate{text-align:center}
+    .star{font-size:160px;animation:pulse .9s infinite alternate}
+    @keyframes pulse{from{transform:scale(.8)}to{transform:scale(1.15)}}
+    .pinbox{max-width:430px;width:100%;text-align:center}
+    .pin-dots{font-size:38px;letter-spacing:10px;min-height:50px}
+    .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .keypad button{height:68px;border:0;border-radius:18px;background:var(--blue);color:#fff;font-size:25px;font-weight:800}
+    .settings{width:100%;max-width:900px}
+    .setting{margin:18px 0}
+    .setting label{display:block;font-weight:800;margin-bottom:8px}
+    input[type="range"]{width:100%}
+    .history{margin-top:20px}
+    .history-item{padding:14px 0;border-bottom:1px solid #ddd}
+    .small{font-size:14px;opacity:.75}
+    @media(max-width:800px){
+      .app{padding:12px}.hero{min-height:auto}.emoji{font-size:90px}h1{font-size:34px}
+      .routine-card .emoji{font-size:100px}.prompt{font-size:22px}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <section id="home" class="screen active home">
+    <div class="panel hero">
+      <h1>POTTY PAL ⭐</h1>
+      <div id="homeEmoji" class="emoji">🦖</div>
+      <h2 id="hello">Hi My Child!</h2>
+      <div id="tagline" class="tagline">Help Dino complete the potty mission!</div>
+      <div class="stats">
+        <div class="stat">Stars<b id="stars">0 ⭐</b></div>
+        <div class="stat">Streak<b id="streak">0 days</b></div>
+        <div class="stat">Adventure<b id="adventure">Dino Adventure</b></div>
+      </div>
+    </div>
+    <div class="panel controls">
+      <button class="big" onclick="startRoutine()">▶ START POTTY TIME</button>
+      <button class="big" onclick="showScreen('themes')">✨ Choose adventure</button>
+      <button class="big secondary" onclick="showScreen('pin')">🔒 Parent area</button>
+    </div>
+  </section>
+
+  <section id="themes" class="screen routine">
+    <div class="topbar"><button class="back" onclick="showScreen('home')">← Back</button><h2>Choose your adventure</h2><span></span></div>
+    <div id="themeGrid" class="grid"></div>
+  </section>
+
+  <section id="routine" class="screen routine">
+    <div class="topbar"><button class="back" onclick="showScreen('home')">✕ Exit</button><h2 id="routineTheme">Potty Adventure</h2><button class="back" onclick="speakCurrent()">🔊 Repeat</button></div>
+    <div class="progress"><div id="progressBar"></div></div>
+    <div class="panel routine-card">
+      <div>
+        <div id="stepCount" class="small">Step 1 of 6</div>
+        <div id="stepEmoji" class="emoji">🩳</div>
+        <h2 id="stepTitle">Pants down</h2>
+        <div id="stepPrompt" class="prompt">Pull your pants and underwear down.</div>
+        <div id="timerBox" style="display:none">
+          <div id="timer" class="timer">2:00</div>
+          <div class="row">
+            <button class="big" onclick="startTimer()">▶ Start timer</button>
+            <button class="big secondary" onclick="resetTimer()">Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button id="nextButton" class="big" onclick="nextStep()">✓ I DID THIS STEP</button>
+  </section>
+
+  <section id="celebrate" class="screen center">
+    <div class="panel celebrate">
+      <div class="star">⭐</div>
+      <h1>YOU DID IT!</h1>
+      <p class="prompt">You completed all the potty steps.</p>
+      <h2 id="celebrateStars">1 star collected</h2>
+      <button class="big" onclick="showScreen('home')">BACK HOME</button>
+    </div>
+  </section>
+
+  <section id="pin" class="screen center">
+    <div class="panel pinbox">
+      <h2>Parent area</h2>
+      <p>Enter 4-digit PIN</p>
+      <div id="pinDots" class="pin-dots"></div>
+      <div id="pinError" style="color:red;min-height:24px"></div>
+      <div id="keypad" class="keypad"></div>
+      <p class="small">Default PIN: 1234</p>
+      <button class="back" style="margin-top:16px" onclick="showScreen('home')">Cancel</button>
+    </div>
+  </section>
+
+  <section id="parent" class="screen routine">
+    <div class="topbar"><button class="back" onclick="showScreen('home')">← Home</button><h2>Parent dashboard</h2><span></span></div>
+    <div class="panel settings">
+      <div class="stats">
+        <div class="stat">Total stars<b id="pStars">0</b></div>
+        <div class="stat">Current streak<b id="pStreak">0</b></div>
+        <div class="stat">Completed routines<b id="pCount">0</b></div>
+      </div>
+      <div class="setting">
+        <label><input id="speechToggle" type="checkbox" checked> Voice prompts</label>
+      </div>
+      <div class="setting">
+        <label>Sitting timer: <span id="timerLabel">2</span> minutes</label>
+        <input id="timerRange" type="range" min="1" max="5" value="2" oninput="timerLabel.textContent=this.value">
+      </div>
+      <div class="setting">
+        <label>New parent PIN (optional)</label>
+        <input id="newPin" inputmode="numeric" maxlength="4" style="padding:14px;border-radius:14px;border:1px solid #bbb;width:180px">
+      </div>
+      <div class="row">
+        <button class="big" onclick="saveSettings()">Save settings</button>
+        <button class="big secondary" onclick="resetProgress()">Reset progress</button>
+      </div>
+      <div class="history">
+        <h2>Recent activity</h2>
+        <div id="historyList"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const themes=[
+{id:'dino',title:'Dino Adventure',emoji:'🦖',tagline:'Help Dino complete the potty mission!'},
+{id:'space',title:'Space Mission',emoji:'🚀',tagline:'Blast off through every potty step!'},
+{id:'sea',title:'Under the Sea',emoji:'🐙',tagline:'Swim through the routine with a sea friend!'},
+{id:'unicorn',title:'Unicorn Magic',emoji:'🦄',tagline:'Earn sparkling stars with every step!'},
+{id:'safari',title:'Safari Friends',emoji:'🦁',tagline:'Take a calm safari through the potty routine!'},
+{id:'construction',title:'Construction Crew',emoji:'🚜',tagline:'Build great potty habits one step at a time!'}];
+
+const steps=[
+{title:'Pants down',emoji:'🩳',prompt:'Pull your pants and underwear down.'},
+{title:'Sit on the potty',emoji:'🚽',prompt:'Sit safely on the potty. You are doing well.'},
+{title:'Do a wee or poo',emoji:'💧',prompt:'Relax and try to do a wee or poo.'},
+{title:'Wipe',emoji:'🧻',prompt:'Wipe carefully. Ask a grown-up for help if needed.'},
+{title:'Flush',emoji:'🚿',prompt:'Flush the toilet when you are finished.'},
+{title:'Wash hands',emoji:'🧼',prompt:'Wash your hands with soap and water.'}];
+
+let data=JSON.parse(localStorage.getItem('pottyPalData')||'null')||{
+  childName:'My Child',theme:'dino',stars:0,streak:0,pin:'1234',
+  speech:true,timerMinutes:2,history:[]
+};
+let stepIndex=0,pinEntry='',timerId=null,remaining=120;
+
+function save(){localStorage.setItem('pottyPalData',JSON.stringify(data))}
+function currentTheme(){return themes.find(t=>t.id===data.theme)||themes[0]}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='home')renderHome();
+  if(id==='parent')renderParent();
+}
+function renderHome(){
+  const t=currentTheme();
+  homeEmoji.textContent=t.emoji;hello.textContent='Hi '+data.childName+'!';
+  tagline.textContent=t.tagline;stars.textContent=data.stars+' ⭐';
+  streak.textContent=data.streak+' days';adventure.textContent=t.title;
+}
+function renderThemes(){
+  themeGrid.innerHTML='';
+  themes.forEach(t=>{
+    const b=document.createElement('button');
+    b.className='theme-card'+(data.theme===t.id?' selected':'');
+    b.innerHTML=`<div class="emoji">${t.emoji}</div><h2>${t.title}</h2><p>${t.tagline}</p>`;
+    b.onclick=()=>{data.theme=t.id;save();renderThemes();renderHome()};
+    themeGrid.appendChild(b);
+  });
+}
+function startRoutine(){
+  stepIndex=0;remaining=data.timerMinutes*60;showScreen('routine');renderStep();speakCurrent();
+}
+function renderStep(){
+  const s=steps[stepIndex],t=currentTheme();
+  routineTheme.textContent=t.emoji+' '+t.title;
+  stepCount.textContent=`Step ${stepIndex+1} of ${steps.length}`;
+  stepEmoji.textContent=s.emoji;stepTitle.textContent=s.title;stepPrompt.textContent=s.prompt;
+  progressBar.style.width=((stepIndex+1)/steps.length*100)+'%';
+  timerBox.style.display=stepIndex===1?'block':'none';
+  nextButton.textContent=stepIndex===steps.length-1?'✓ FINISH':'✓ I DID THIS STEP';
+  resetTimer();
+}
+function speak(text){
+  if(!data.speech||!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='en-AU';u.rate=.85;u.pitch=1.05;
+  speechSynthesis.speak(u);
+}
+function speakCurrent(){speak(steps[stepIndex].prompt)}
+function nextStep(){
+  if(stepIndex===steps.length-1){
+    data.stars++;data.streak++;
+    data.history.unshift({date:new Date().toISOString(),stars:1});
+    data.history=data.history.slice(0,30);save();
+    celebrateStars.textContent=data.stars+' stars collected';
+    showScreen('celebrate');speak('Amazing job! You completed every step and earned a star!');
+  }else{stepIndex++;renderStep();speakCurrent()}
+}
+function updateTimer(){
+  const m=Math.floor(remaining/60),s=String(remaining%60).padStart(2,'0');
+  timer.textContent=m+':'+s;
+}
+function startTimer(){
+  if(timerId)return;
+  timerId=setInterval(()=>{
+    remaining--;updateTimer();
+    if(remaining<=0){clearInterval(timerId);timerId=null;speak('Timer finished. Great sitting!')}
+  },1000)
+}
+function resetTimer(){
+  if(timerId){clearInterval(timerId);timerId=null}
+  remaining=data.timerMinutes*60;updateTimer();
+}
+function buildKeypad(){
+  keypad.innerHTML='';
+  [...Array(9)].forEach((_,i)=>addKey(String(i+1)));
+  addKey('⌫',()=>{pinEntry='';renderPin()});addKey('0');addKey('✓',checkPin);
+}
+function addKey(label,fn){
+  const b=document.createElement('button');b.textContent=label;
+  b.onclick=fn||(()=>{if(pinEntry.length<4)pinEntry+=label;renderPin()});keypad.appendChild(b);
+}
+function renderPin(){pinDots.textContent='●'.repeat(pinEntry.length);pinError.textContent=''}
+function checkPin(){
+  if(pinEntry===data.pin){pinEntry='';showScreen('parent')}
+  else{pinEntry='';renderPin();pinError.textContent='Incorrect PIN'}
+}
+function renderParent(){
+  pStars.textContent=data.stars;pStreak.textContent=data.streak;pCount.textContent=data.history.length;
+  speechToggle.checked=data.speech;timerRange.value=data.timerMinutes;timerLabel.textContent=data.timerMinutes;
+  historyList.innerHTML=data.history.length?data.history.slice(0,10).map(h=>
+    `<div class="history-item">⭐ Potty routine completed<br><span class="small">${new Date(h.date).toLocaleString()}</span></div>`
+  ).join(''):'No completed routines yet.';
+}
+function saveSettings(){
+  data.speech=speechToggle.checked;data.timerMinutes=Number(timerRange.value);
+  if(/^\d{4}$/.test(newPin.value))data.pin=newPin.value;
+  newPin.value='';save();alert('Settings saved');
+}
+function resetProgress(){
+  data.stars=0;data.streak=0;data.history=[];save();renderParent();renderHome();
+}
+renderThemes();buildKeypad();renderHome();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
